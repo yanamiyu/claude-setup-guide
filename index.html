@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Claude Code セットアップ 🌿</title>
+  <link href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #e8f5d0;
+      --panel: #fffdf0;
+      --card: #fffff8;
+      --border: #b8d98c;
+      --green: #5aab3a;
+      --green-dark: #3d7a28;
+      --green-light: #d4efb8;
+      --yellow: #f5c842;
+      --yellow-light: #fff9d6;
+      --blue: #67c8f0;
+      --blue-light: #ddf3fc;
+      --brown: #8b5e3c;
+      --brown-light: #f5e6d3;
+      --pink: #f0a0c0;
+      --pink-light: #fce8f0;
+      --text: #3d2b1f;
+      --muted: #9a7860;
+      --code-bg: #2a3d1a;
+      --shadow: rgba(80,120,40,0.13);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans JP', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.8;
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 160px;
+    }
+
+    /* ===== タイトル ===== */
+    #title-screen {
+      position: fixed; inset: 0;
+      background: linear-gradient(160deg, #c8eaa0 0%, #a8dcd0 50%, #b0e0f8 100%);
+      z-index: 500;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 24px;
+    }
+    .title-deco { font-size: 72px; margin-bottom: 8px; animation: leafFloat 3s ease-in-out infinite; }
+    @keyframes leafFloat { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-12px) rotate(3deg)} }
+    .title-main { font-family:'Kaisei Decol',serif; font-size:clamp(22px,5vw,40px); font-weight:700; color:var(--green-dark); text-shadow:0 3px 0 rgba(80,140,40,0.2); margin-bottom:6px; }
+    .title-sub { font-size:14px; color:var(--muted); margin-bottom:40px; }
+    .start-btn {
+      background: var(--green); color:#fff; border:none; border-radius:100px;
+      padding:16px 56px; font-size:17px; font-weight:900; font-family:'Noto Sans JP',sans-serif;
+      cursor:pointer; box-shadow:0 6px 0 var(--green-dark), 0 8px 20px rgba(80,140,40,0.3);
+      transition:all 0.1s;
+    }
+    .start-btn:hover  { transform:translateY(3px); box-shadow:0 3px 0 var(--green-dark); }
+    .start-btn:active { transform:translateY(6px); box-shadow:none; }
+    .tleaf { position:absolute; font-size:28px; opacity:0.4; animation:leafFloat 4s ease-in-out infinite; }
+
+    /* ===== ゲーム画面 ===== */
+    #game-screen { display:none; }
+
+    /* ===== HUD ===== */
+    .hud { background:var(--panel); border-bottom:3px solid var(--border); padding:12px 20px; position:sticky; top:0; z-index:100; box-shadow:0 3px 16px var(--shadow); }
+    .hud-inner { max-width:800px; margin:0 auto; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+    .hud-title { font-family:'Kaisei Decol',serif; font-size:16px; font-weight:700; color:var(--green-dark); flex:1; }
+    .bell-count { display:flex; align-items:center; gap:6px; background:var(--yellow-light); border:2px solid var(--yellow); border-radius:100px; padding:6px 16px; font-weight:900; font-size:15px; color:var(--brown); }
+    .nook-miles { display:flex; align-items:center; gap:8px; flex:1; min-width:160px; }
+    .miles-label { font-size:12px; color:var(--muted); white-space:nowrap; }
+    .miles-bar-bg { flex:1; height:12px; background:var(--green-light); border-radius:100px; overflow:hidden; border:2px solid var(--border); }
+    .miles-bar-fill { height:100%; background:linear-gradient(90deg,var(--green),#8fdd60); border-radius:100px; width:0%; transition:width 0.6s ease; }
+    .miles-pct { font-size:12px; color:var(--green-dark); font-weight:700; white-space:nowrap; }
+
+    /* ===== メイン ===== */
+    main { max-width:800px; margin:0 auto; padding:32px 20px 64px; }
+
+    /* ===== OS セレクト ===== */
+    .intro-box { background:var(--panel); border:2px solid var(--border); border-radius:24px; padding:24px; margin-bottom:28px; box-shadow:0 4px 16px var(--shadow); }
+    .intro-box p { font-size:14px; margin-bottom:18px; }
+    .os-toggle { display:flex; gap:12px; }
+    .os-btn {
+      flex:1; background:var(--card); border:3px solid var(--border); border-radius:20px;
+      padding:16px 12px; font-size:14px; font-weight:700; color:var(--muted);
+      cursor:pointer; text-align:center; transition:all 0.2s; font-family:'Noto Sans JP',sans-serif;
+      box-shadow:0 4px 0 var(--border);
+    }
+    .os-btn:hover { border-color:var(--green); color:var(--green-dark); transform:translateY(-2px); }
+    .os-btn:active { transform:translateY(4px); box-shadow:none; }
+    .os-btn.active { border-color:var(--green); background:var(--green-light); color:var(--green-dark); box-shadow:0 4px 0 var(--green); }
+    .os-btn .os-icon { font-size:32px; display:block; margin-bottom:6px; }
+
+    /* ===== タスクカード ===== */
+    .task-log-title { font-family:'Kaisei Decol',serif; font-size:18px; font-weight:700; color:var(--green-dark); margin-bottom:20px; display:flex; align-items:center; gap:10px; }
+    .task-log-title::after { content:''; flex:1; height:2px; background:linear-gradient(90deg,var(--border),transparent); border-radius:2px; }
+
+    .task-card {
+      display:none;
+      background:var(--card); border:2px solid var(--border); border-radius:20px;
+      padding:22px 24px; margin-bottom:16px;
+      box-shadow:0 5px 0 var(--border), 0 8px 20px var(--shadow);
+      cursor:pointer; transition:transform 0.15s, box-shadow 0.15s;
+      position:relative; overflow:hidden;
+    }
+    .task-card::before { content:''; position:absolute; top:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--green),var(--blue)); border-radius:20px 20px 0 0; }
+    .task-card.unlocked { display:block; animation:cardIn 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes cardIn { from{opacity:0;transform:translateY(20px) scale(0.96)} to{opacity:1;transform:translateY(0) scale(1)} }
+    .task-card:hover { transform:translateY(-3px); box-shadow:0 8px 0 var(--border), 0 12px 28px var(--shadow); }
+    .task-card:active { transform:translateY(2px); box-shadow:0 3px 0 var(--border); }
+    .task-card.done { background:var(--green-light); border-color:var(--green); box-shadow:0 5px 0 var(--green); }
+    .task-card.done::before { background:var(--green); }
+
+    .task-header { display:flex; align-items:center; gap:12px; margin-bottom:8px; }
+    .task-num { width:38px; height:38px; background:var(--green); color:#fff; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:900; font-size:15px; flex-shrink:0; box-shadow:0 3px 0 var(--green-dark); transition:background 0.3s; }
+    .task-card.done .task-num { background:var(--brown); box-shadow:0 3px 0 #5a3820; }
+    .task-title { font-size:16px; font-weight:700; color:var(--text); flex:1; }
+    .task-card.done .task-title { color:var(--green-dark); }
+    .task-check { font-size:22px; opacity:0; transition:opacity 0.3s; }
+    .task-card.done .task-check { opacity:1; }
+
+    .tbadge { font-size:11px; font-weight:700; padding:4px 12px; border-radius:100px; white-space:nowrap; }
+    .tbadge.req  { background:var(--pink-light); color:#c0507a; border:1px solid var(--pink); }
+    .tbadge.chk  { background:var(--blue-light); color:#2a7a9a; border:1px solid var(--blue); }
+    .tbadge.skip { background:var(--brown-light); color:var(--brown); border:1px solid #d4a87a; }
+
+    .task-desc { font-size:13px; color:var(--muted); margin:4px 0 12px 50px; }
+    .task-hint { font-size:13px; color:var(--brown); background:var(--brown-light); border-left:4px solid #d4a87a; border-radius:0 12px 12px 0; padding:10px 14px; margin:0 0 12px 50px; }
+    .task-hint::before { content:'🌱 '; }
+
+    /* クリックヒント */
+    .click-hint {
+      display:flex; align-items:center; justify-content:center; gap:6px;
+      margin-top:14px; padding:8px 20px;
+      background:linear-gradient(135deg, var(--green-light), #c8f0a0);
+      border:2px solid var(--green); border-radius:100px;
+      font-size:13px; font-weight:700; color:var(--green-dark);
+      animation:hintBounce 1s ease-in-out infinite;
+      width:fit-content; margin-left:auto; margin-right:auto;
+    }
+    @keyframes hintBounce { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-5px)} }
+    .task-card.done .click-hint { display:none; }
+
+    /* コード */
+    .code-block { background:var(--code-bg); border-radius:14px; padding:16px 20px; position:relative; margin-left:50px; overflow-x:auto; box-shadow:inset 0 2px 8px rgba(0,0,0,0.3); }
+    .code-block code { font-family:'Fira Code','Courier New',monospace; font-size:13px; color:#a8f07a; white-space:pre; display:block; }
+    .copy-btn { position:absolute; top:10px; right:12px; background:rgba(168,240,122,0.15); border:1px solid rgba(168,240,122,0.4); color:#a8f07a; font-size:12px; font-weight:700; padding:5px 12px; border-radius:8px; cursor:pointer; font-family:'Noto Sans JP',sans-serif; transition:all 0.2s; }
+    .copy-btn:hover { background:rgba(168,240,122,0.3); }
+    .copy-btn.copied { background:rgba(245,200,66,0.3); color:var(--yellow); border-color:var(--yellow); }
+
+    .info-box { border-radius:12px; padding:10px 14px; font-size:13px; display:flex; align-items:flex-start; gap:8px; margin:10px 0 0 50px; }
+    .info-box.warn { background:var(--yellow-light); border:2px solid var(--yellow); color:#8a6a00; }
+    .info-box.info { background:var(--blue-light); border:2px solid var(--blue); color:#1a6080; }
+
+    /* クリアバナー */
+    .clear-banner { background:linear-gradient(135deg,#d4f4a0,#a8ecd0,#b0e8f8); border:3px solid var(--green); border-radius:24px; padding:40px 32px; text-align:center; margin-top:40px; box-shadow:0 8px 0 var(--green-dark); display:none; }
+    .clear-banner.show { display:block; animation:cardIn 0.5s ease; }
+    .clear-emojis { font-size:48px; letter-spacing:8px; margin-bottom:12px; }
+    .clear-title { font-family:'Kaisei Decol',serif; font-size:clamp(18px,4vw,28px); font-weight:700; color:var(--green-dark); margin-bottom:8px; }
+    .clear-sub { font-size:14px; color:var(--muted); margin-bottom:12px; }
+    .clear-bells { font-size:18px; font-weight:900; color:var(--brown); }
+
+    /* トラブル */
+    .trouble-section { margin-top:48px; }
+    .trouble-title { font-family:'Kaisei Decol',serif; font-size:18px; font-weight:700; color:var(--brown); margin-bottom:16px; display:flex; align-items:center; gap:8px; }
+    .trouble-title::after { content:''; flex:1; height:2px; background:linear-gradient(90deg,var(--brown-light),transparent); }
+    .trouble-item { background:var(--card); border:2px solid #e0c8a8; border-radius:16px; overflow:hidden; margin-bottom:12px; box-shadow:0 3px 0 #e0c8a8; }
+    .trouble-q { padding:12px 18px; font-weight:700; font-size:13px; color:#a04060; background:var(--pink-light); border-bottom:2px solid #e8c0d0; }
+    .trouble-a { padding:12px 18px; font-size:13px; color:var(--muted); line-height:2; }
+    .trouble-a code { background:var(--brown-light); color:var(--brown); padding:2px 8px; border-radius:5px; font-family:monospace; font-size:12px; }
+
+    .os-section { display:none; }
+    .os-section.active { display:block; }
+
+    /* ほめほめポップアップ */
+    #praise-popup { position:fixed; inset:0; z-index:900; display:flex; align-items:center; justify-content:center; pointer-events:none; opacity:0; transition:opacity 0.2s; }
+    #praise-popup.show { opacity:1; }
+    .praise-inner { text-align:center; animation:praiseZoom 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+    @keyframes praiseZoom { from{transform:scale(0.3) rotate(-8deg)} to{transform:scale(1) rotate(0)} }
+    .praise-emoji { font-size:80px; display:block; margin-bottom:6px; }
+    .praise-word { font-family:'Kaisei Decol',serif; font-size:clamp(28px,8vw,60px); font-weight:700; color:var(--green-dark); display:block; text-shadow:0 4px 0 rgba(60,120,30,0.2); margin-bottom:8px; }
+    .praise-step { font-size:14px; font-weight:700; color:var(--muted); background:white; padding:4px 16px; border-radius:100px; display:inline-block; }
+
+    /* ===== キャラクターダイアログ ===== */
+    #char-dialogue { position:fixed; bottom:0; left:0; right:0; z-index:200; background:var(--panel); border-top:3px solid var(--border); box-shadow:0 -4px 24px var(--shadow); padding:12px 20px; }
+    .char-inner { max-width:800px; margin:0 auto; display:flex; align-items:center; gap:14px; }
+
+    /* キャラ本体 */
+    .char-sprite { flex-shrink:0; text-align:center; }
+    .nook-wrap {
+      display:inline-block;
+      filter:drop-shadow(0 5px 12px rgba(80,40,10,0.3));
+      animation:charIdleBob 2.5s ease-in-out infinite;
+    }
+    @keyframes charIdleBob { 0%,100%{transform:translateY(0) rotate(0)} 50%{transform:translateY(-7px) rotate(2deg)} }
+    .nook-wrap.excited { animation:charPop 0.5s ease, charIdleBob 2.5s 0.5s ease-in-out infinite; }
+    @keyframes charPop { 0%{transform:scale(1)} 35%{transform:scale(1.28) rotate(-8deg)} 65%{transform:scale(1.14) rotate(5deg)} 100%{transform:scale(1)} }
+    .nook-wrap.warn { animation:charShake 0.4s ease, charIdleBob 2.5s 0.4s ease-in-out infinite; }
+    @keyframes charShake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-7px)} 75%{transform:translateX(7px)} }
+    .nook-wrap.clear { animation:charSpin 0.55s ease, charIdleBob 2.5s 0.55s ease-in-out infinite; }
+    @keyframes charSpin { 0%{transform:rotate(0) scale(1)} 45%{transform:rotate(22deg) scale(1.16)} 100%{transform:rotate(0) scale(1)} }
+    .char-name { font-size:11px; font-weight:700; color:var(--brown); margin-top:5px; }
+
+    .char-dialog-box { flex:1; }
+    .char-dialog-name { font-size:11px; font-weight:700; color:var(--green); margin-bottom:4px; }
+    .char-text { font-size:13px; color:var(--text); line-height:1.8; min-height:42px; }
+    .char-text .hl  { color:var(--green-dark); font-weight:700; }
+    .char-text .cmd { background:var(--code-bg); color:#a8f07a; padding:2px 8px; border-radius:5px; font-family:monospace; font-size:12px; }
+    .char-cursor { display:inline-block; width:8px; height:13px; background:var(--green); margin-left:2px; vertical-align:middle; animation:cursorBlink 0.9s infinite; }
+    @keyframes cursorBlink { 0%,100%{opacity:1} 50%{opacity:0} }
+
+    footer { text-align:center; padding:28px; font-size:12px; color:var(--muted); border-top:2px dashed var(--border); }
+
+    @media (max-width:600px) {
+      .task-desc,.task-hint,.code-block,.info-box { margin-left:0; }
+      .os-toggle { flex-direction:column; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- タイトル -->
+<div id="title-screen">
+  <span class="tleaf" style="top:10%;left:8%;animation-delay:0.5s">🍃</span>
+  <span class="tleaf" style="top:15%;right:10%;animation-delay:1s">🌿</span>
+  <span class="tleaf" style="bottom:20%;left:12%;animation-delay:1.5s">🌸</span>
+  <span class="tleaf" style="bottom:25%;right:8%;animation-delay:0.8s">🍀</span>
+  <div class="title-deco">🦝</div>
+  <div class="title-main">Claude Code<br>セットアップガイド</div>
+  <div class="title-sub">タヌキチといっしょに やってみよう！</div>
+  <button class="start-btn" onclick="startGame()">▶ はじめる！</button>
+</div>
+
+<!-- ゲーム画面 -->
+<div id="game-screen">
+  <div class="hud">
+    <div class="hud-inner">
+      <div class="hud-title">🌿 Claude Code セットアップ</div>
+      <div class="bell-count">🔔 <span id="bellCount">0</span> ベル</div>
+      <div class="nook-miles">
+        <span class="miles-label">進捗</span>
+        <div class="miles-bar-bg"><div class="miles-bar-fill" id="milesBar"></div></div>
+        <span class="miles-pct" id="milesPct">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <main>
+    <div class="intro-box">
+      <p>🏡 ようこそ！まずは<strong>どちらのパソコン</strong>を使っているか教えてね！<br>各ステップを上から順にクリックしながら進めよう！</p>
+      <div class="os-toggle">
+        <button class="os-btn active" id="macBtn" onclick="switchOS('mac')"><span class="os-icon">🍎</span>Mac を使っている</button>
+        <button class="os-btn" id="winBtn" onclick="switchOS('win')"><span class="os-icon">🪟</span>Windows を使っている</button>
+      </div>
+    </div>
+
+    <!-- ===== Mac ===== -->
+    <div class="os-section active" id="mac-section">
+      <div class="task-log-title">🌱 おてつだいリスト — Mac</div>
+
+      <div class="task-card unlocked" data-os="mac" data-step="1" data-bells="100" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">1</div>
+          <div class="task-title">Antigravity をインストールする</div>
+          <span class="tbadge req">必須</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">Google の AI 開発ツール「Antigravity」をパソコンに入れよう</div>
+        <div class="task-hint">URLをブラウザに貼り付けてMac版をダウンロードしてね！</div>
+        <div class="code-block"><code>https://antigravity.google/</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'https://antigravity.google/')">コピー</button></div>
+        <div class="info-box info"><span>📌</span><span>Mac版をダウンロード → インストーラを実行 → 起動確認まで行う。<br><strong>Antigravity が起動できたら STEP 2 へ！</strong></span></div>
+        <div class="click-hint">👆 クリックして完了チェック！</div>
+      </div>
+
+      <div class="task-card" data-os="mac" data-step="2" data-bells="100" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">2</div>
+          <div class="task-title">ターミナルを開く</div>
+          <span class="tbadge req">必須</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">Antigravity の中にあるターミナルを使うよ</div>
+        <div class="task-hint">ターミナルは文字でパソコンに命令を送る画面のこと。難しくないよ！</div>
+      </div>
+
+      <div class="task-card" data-os="mac" data-step="3" data-bells="150" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">3</div>
+          <div class="task-title">Node.js のバージョンを確認する</div>
+          <span class="tbadge chk">確認</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">Claude Code には Node.js v18 以上が必要。まず確認しよう</div>
+        <div class="task-hint">コマンドをコピーしてターミナルに貼り付け、Enter を押してね！</div>
+        <div class="code-block"><code>node --version</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'node --version')">コピー</button></div>
+        <div class="info-box warn"><span>⚠️</span><span>「v18.x.x」と表示されればOK！古い数字やエラーが出たら STEP 4 へ。</span></div>
+      </div>
+
+      <div class="task-card" data-os="mac" data-step="4" data-bells="120" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">4</div>
+          <div class="task-title">Node.js をインストールする（必要な場合のみ）</div>
+          <span class="tbadge skip">スキップOK</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">STEP 3 で v18 以上が確認できた人は STEP 5 へ！</div>
+        <div class="task-hint">brew（Homebrew）で自動インストールできるよ ☕</div>
+        <div class="code-block"><code>brew install node</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'brew install node')">コピー</button></div>
+      </div>
+
+      <div class="task-card" data-os="mac" data-step="5" data-bells="200" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">5</div>
+          <div class="task-title">Claude Code をインストールする ⭐</div>
+          <span class="tbadge req">必須</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">いよいよ Claude Code 本体をインストール！</div>
+        <div class="task-hint">コピペして Enter。少し時間がかかるから待っててね ☕</div>
+        <div class="code-block"><code>npm install -g @anthropic-ai/claude-code</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'npm install -g @anthropic-ai/claude-code')">コピー</button></div>
+      </div>
+
+      <div class="task-card" data-os="mac" data-step="6" data-bells="100" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">6</div>
+          <div class="task-title">シェルを再読み込みする</div>
+          <span class="tbadge req">必須</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">インストール内容をターミナルに認識させる</div>
+        <div class="task-hint">難しそうに見えるけど、コピペして Enter するだけだよ！</div>
+        <div class="code-block"><code>exec $SHELL -l</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'exec $SHELL -l')">コピー</button></div>
+      </div>
+
+      <div class="task-card" data-os="mac" data-step="7" data-bells="300" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">7</div>
+          <div class="task-title">Claude を起動する 🚀</div>
+          <span class="tbadge chk">最終確認</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">動作確認して Claude を起動しよう！</div>
+        <div class="task-hint">1行目でバージョンが表示されれば成功。2行目で Claude が起動するよ！</div>
+        <div class="code-block"><code>claude --version
+claude</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'claude --version\nclaude')">コピー</button></div>
+      </div>
+
+      <div class="clear-banner" id="mac-clear">
+        <div class="clear-emojis">🎉🌿🦝</div>
+        <div class="clear-title">おてつだい完了！ありがとう！</div>
+        <div class="clear-sub">Antigravity のターミナルで claude が使えるようになったよ！</div>
+        <div class="clear-bells">🔔 獲得ベル：<span id="mac-bells">0</span> ベル</div>
+      </div>
+
+      <div class="trouble-section">
+        <div class="trouble-title">🍂 こまったときは？</div>
+        <div class="trouble-item">
+          <div class="trouble-q">😢 「command not found: claude」と出る</div>
+          <div class="trouble-a"><code>exec $SHELL -l</code> を実行してから <code>claude --version</code> を試してみてね！</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Windows ===== -->
+    <div class="os-section" id="win-section">
+      <div class="task-log-title">🌱 おてつだいリスト — Windows</div>
+
+      <div class="task-card unlocked" data-os="win" data-step="1" data-bells="100" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">1</div>
+          <div class="task-title">Antigravity をインストールする</div>
+          <span class="tbadge req">必須</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">Google の AI 開発ツール「Antigravity」をパソコンに入れよう</div>
+        <div class="task-hint">URLをブラウザに貼り付けてWindows版をダウンロードしてね！</div>
+        <div class="code-block"><code>https://antigravity.google/</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'https://antigravity.google/')">コピー</button></div>
+        <div class="info-box info"><span>📌</span><span>Windows版をダウンロード → インストーラを実行 → 起動確認まで行う。<br><strong>Antigravity が起動できたら STEP 2 へ！</strong></span></div>
+        <div class="click-hint">👆 クリックして完了チェック！</div>
+      </div>
+
+      <div class="task-card" data-os="win" data-step="2" data-bells="150" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">2</div>
+          <div class="task-title">Git for Windows をインストールする</div>
+          <span class="tbadge req">絶対に飛ばさないで！</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">Claude Code が使う必須ツール。これがないと動かないよ！</div>
+        <div class="task-hint">Git for Windows の公式サイトからダウンロードしてインストールしよう！</div>
+      </div>
+
+      <div class="task-card" data-os="win" data-step="3" data-bells="120" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">3</div>
+          <div class="task-title">PATH フォルダを作る</div>
+          <span class="tbadge req">必須</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">コマンドが動く場所を準備する。PowerShell（青い画面）で実行してね</div>
+        <div class="task-hint">「PATH」＝パソコンがコマンドを探す地図みたいなもの！</div>
+        <div class="code-block"><code>mkdir -p "$HOME/.local/bin"
+$env:PATH += ";$HOME\.local\bin"</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'mkdir -p \"$HOME/.local/bin\"\n$env:PATH += \";$HOME\\.local\\bin\"')">コピー</button></div>
+      </div>
+
+      <div class="task-card" data-os="win" data-step="4" data-bells="150" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">4</div>
+          <div class="task-title">Node.js を確認・インストールする</div>
+          <span class="tbadge chk">確認</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">Claude Code には Node.js v18 以上が必要</div>
+        <div class="task-hint">まず1行目で確認。「v18〜」と出ればOK！エラーなら3行目を実行してね。</div>
+        <div class="code-block"><code>node --version
+# ↑ v18未満またはエラーなら↓を実行
+winget install OpenJS.NodeJS</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'node --version\nwinget install OpenJS.NodeJS')">コピー</button></div>
+      </div>
+
+      <div class="task-card" data-os="win" data-step="5" data-bells="200" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">5</div>
+          <div class="task-title">Claude Code をインストールする ⭐</div>
+          <span class="tbadge req">必須</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">いよいよ Claude Code 本体をインストール！</div>
+        <div class="task-hint">コピペして Enter。少し時間がかかるから待っててね ☕</div>
+        <div class="code-block"><code>npm install -g @anthropic-ai/claude-code</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'npm install -g @anthropic-ai/claude-code')">コピー</button></div>
+      </div>
+
+      <div class="task-card" data-os="win" data-step="6" data-bells="100" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">6</div>
+          <div class="task-title">動作確認する</div>
+          <span class="tbadge chk">確認</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">ちゃんとインストールできたか確認しよう</div>
+        <div class="task-hint">バージョン番号が表示されればインストール成功！</div>
+        <div class="code-block"><code>claude --version</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'claude --version')">コピー</button></div>
+      </div>
+
+      <div class="task-card" data-os="win" data-step="7" data-bells="120" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">7</div>
+          <div class="task-title">Git Bash のパスを設定する</div>
+          <span class="tbadge req">必須</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">STEP 2 でインストールした Git Bash の場所を登録する</div>
+        <div class="task-hint">そのままコピペしてEnterでOK！</div>
+        <div class="code-block"><code>$env:CLAUDE_CODE_GIT_BASH_PATH = "C:\Program Files\Git\bin\bash.exe"</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'$env:CLAUDE_CODE_GIT_BASH_PATH = \"C:\\Program Files\\Git\\bin\\bash.exe\"')">コピー</button></div>
+      </div>
+
+      <div class="task-card" data-os="win" data-step="8" data-bells="300" onclick="completeTask(this,event)">
+        <div class="task-header">
+          <div class="task-num">8</div>
+          <div class="task-title">ログインして Claude を起動する 🚀</div>
+          <span class="tbadge req">最終ステップ</span><span class="task-check">✅</span>
+        </div>
+        <div class="task-desc">ブラウザで認証して Claude を起動しよう！</div>
+        <div class="task-hint">コマンドを実行するとブラウザが開くよ。ログインしたらターミナルに戻ってね！</div>
+        <div class="code-block"><code>claude</code><button class="copy-btn" onclick="event.stopPropagation();copyCode(this,'claude')">コピー</button></div>
+        <div class="info-box info"><span>🌐</span><span>ブラウザで認証 → ターミナルに戻ると Claude が起動しているよ！</span></div>
+      </div>
+
+      <div class="clear-banner" id="win-clear">
+        <div class="clear-emojis">🎉🌿🦝</div>
+        <div class="clear-title">おてつだい完了！ありがとう！</div>
+        <div class="clear-sub">Antigravity のターミナルで claude が使えるようになったよ！</div>
+        <div class="clear-bells">🔔 獲得ベル：<span id="win-bells">0</span> ベル</div>
+      </div>
+
+      <div class="trouble-section">
+        <div class="trouble-title">🍂 こまったときは？</div>
+        <div class="trouble-item">
+          <div class="trouble-q">😢 「'claude' は認識されていません」と出る</div>
+          <div class="trouble-a">PowerShell を一度閉じて、もう一度開いてから再実行してみてね！</div>
+        </div>
+        <div class="trouble-item">
+          <div class="trouble-q">😢 「Git Bash not found」と出る</div>
+          <div class="trouble-a">以下を実行してGit Bashの場所を登録してね：<br><code>$env:CLAUDE_CODE_GIT_BASH_PATH = "C:\Program Files\Git\bin\bash.exe"</code></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer>🌿 Claude Code セットアップガイド &nbsp;|&nbsp; タヌキチといっしょに！</footer>
+</div>
+
+<!-- ほめほめポップアップ -->
+<div id="praise-popup">
+  <div class="praise-inner">
+    <span class="praise-emoji" id="praiseEmoji"></span>
+    <span class="praise-word" id="praiseWord"></span>
+    <span class="praise-step" id="praiseStep"></span>
+  </div>
+</div>
+
+<!-- キャラクターダイアログ -->
+<div id="char-dialogue" style="display:none;">
+  <div class="char-inner">
+    <div class="char-sprite">
+      <div class="char-face" id="charFace">🦝</div>
+      <div class="char-name">タヌキチ</div>
+    </div>
+    <div class="char-dialog-box">
+      <div class="char-dialog-name">タヌキチ</div>
+      <div class="char-text"><span id="charMsg"></span><span class="char-cursor"></span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  let bells = 0;
+  let currentOS = 'mac';
+
+  // ===== セリフ =====
+  const macLines = {
+    1: {mood:'',        msg:'まずは <span class="hl">Antigravity</span> をパソコンに入れよう！URLをブラウザで開いてMac版をダウンロードしてね。起動できたら完了だよ！'},
+    2: {mood:'',        msg:'Antigravity の中にある <span class="hl">ターミナル</span> を開いてね。黒い画面が出るよ。怖くないから安心して！'},
+    3: {mood:'',        msg:'ターミナルに <span class="cmd">node --version</span> を貼り付けてEnterを押してね。<span class="hl">v18</span> 以上の数字が出ればOK！'},
+    4: {mood:'',        msg:'Node.js が古かったり入ってなかった場合はこのコマンドを実行してね。v18以上だった人はスキップしてSTEP 5 へ！'},
+    5: {mood:'excited', msg:'いよいよ <span class="hl">Claude Code</span> 本体のインストール！コピペしてEnterを押してね。少し時間がかかるけど待っててね ☕'},
+    6: {mood:'',        msg:'<span class="cmd">exec $SHELL -l</span> を実行してターミナルを更新するよ。コピペするだけ！'},
+    7: {mood:'excited', msg:'最後のステップ！<span class="cmd">claude --version</span> でバージョンが出たら成功。<span class="cmd">claude</span> で起動するよ🚀'},
+    8: {mood:'clear',   msg:'全部おわったよ！<span class="hl">本当にありがとう！</span>　claudeコマンドが使えるようになったね🎉'},
+  };
+  const winLines = {
+    1: {mood:'',        msg:'まずは <span class="hl">Antigravity</span> をパソコンに入れよう！URLをブラウザで開いてWindows版をダウンロードしてね！'},
+    2: {mood:'warn',    msg:'<span class="hl">Git for Windows は絶対に忘れないで！</span>　Claude Code がこれを使って動くんだ。入れないと先に進めないよ。'},
+    3: {mood:'',        msg:'PowerShell（青い画面）を開いてコマンドを実行してね。スタートメニューで「PowerShell」と検索すると出てくるよ！'},
+    4: {mood:'',        msg:'まず <span class="cmd">node --version</span> で確認。<span class="hl">v18以上</span>ならOK！古いかエラーなら winget でインストールしよう。'},
+    5: {mood:'excited', msg:'いよいよ <span class="hl">Claude Code</span> 本体のインストール！コピペしてEnter。少し時間がかかるけど待っててね ☕'},
+    6: {mood:'',        msg:'<span class="cmd">claude --version</span> を実行してバージョンが表示されれば成功！エラーが出たら PowerShell を再起動してね。'},
+    7: {mood:'',        msg:'Git Bash の場所をパソコンに教えてあげるよ。コマンドをそのままコピペしてEnterを押してね！'},
+    8: {mood:'excited', msg:'<span class="cmd">claude</span> と打つとブラウザが開くよ。ログインして認証したら Claude が起動する！もうすぐゴールだよ🚀'},
+    9: {mood:'clear',   msg:'全部おわったよ！<span class="hl">本当にありがとう！</span>　claudeコマンドが使えるようになったね🎉'},
+  };
+
+  function setDialogue(mood, msg) {
+    const el = document.getElementById('charFace');
+    el.className = 'char-face' + (mood ? ' ' + mood : '');
+    void el.offsetWidth;
+    document.getElementById('charMsg').innerHTML = msg;
+  }
+  function updateDialogue(nextStep) {
+    const lines = currentOS === 'mac' ? macLines : winLines;
+    const d = lines[nextStep];
+    if (d) setDialogue(d.mood, d.msg);
+  }
+
+  // ===== ほめほめ =====
+  const praiseList = [
+    {emoji:'🌟', word:'えらい！'},
+    {emoji:'🎉', word:'やったね！'},
+    {emoji:'⭐', word:'さすが！！'},
+    {emoji:'🍀', word:'ばっちり！'},
+    {emoji:'🌸', word:'かんぺき！'},
+    {emoji:'🦝', word:'すごいね！'},
+    {emoji:'🔔', word:'その調子！'},
+  ];
+  let praiseTimer = null;
+  function showPraise(step, total) {
+    const p = praiseList[Math.floor(Math.random() * praiseList.length)];
+    document.getElementById('praiseEmoji').textContent = p.emoji;
+    document.getElementById('praiseWord').textContent = p.word;
+    document.getElementById('praiseStep').textContent = 'STEP ' + step + ' / ' + total + ' クリア！';
+    const popup = document.getElementById('praise-popup');
+    popup.classList.add('show');
+    clearTimeout(praiseTimer);
+    praiseTimer = setTimeout(() => popup.classList.remove('show'), 1500);
+  }
+
+  // ===== クリックヒント =====
+  function addClickHint(card) {
+    if (card.querySelector('.click-hint')) return;
+    const hint = document.createElement('div');
+    hint.className = 'click-hint';
+    hint.innerHTML = '👆 ここをクリックしてね！';
+    card.appendChild(hint);
+  }
+
+  // ===== ステップアンロック =====
+  function unlockNext(os, completedStep) {
+    const section = document.getElementById(os + '-section');
+    const next = section.querySelector('.task-card[data-step="' + (completedStep + 1) + '"]');
+    if (next && !next.classList.contains('unlocked')) {
+      next.classList.add('unlocked');
+      addClickHint(next);
+      setTimeout(() => next.scrollIntoView({behavior:'smooth', block:'center'}), 350);
+    }
+  }
+
+  // ===== タイトル → ゲーム =====
+  function startGame() {
+    const title = document.getElementById('title-screen');
+    title.style.transition = 'opacity 0.5s';
+    title.style.opacity = '0';
+    setTimeout(() => {
+      title.style.display = 'none';
+      document.getElementById('game-screen').style.display = 'block';
+      document.getElementById('char-dialogue').style.display = 'block';
+      setDialogue('', 'ようこそ！ぼくは <span class="hl">タヌキチ</span> だよ！一緒に Claude Code をセットアップしようね。まずは上のボタンで <span class="hl">どちらのパソコン</span> か選んでね！');
+    }, 500);
+  }
+
+  // ===== OS 切り替え =====
+  function switchOS(os) {
+    currentOS = os;
+    document.getElementById('mac-section').classList.toggle('active', os === 'mac');
+    document.getElementById('win-section').classList.toggle('active', os === 'win');
+    document.getElementById('macBtn').classList.toggle('active', os === 'mac');
+    document.getElementById('winBtn').classList.toggle('active', os === 'win');
+    updateHUD();
+    updateDialogue(1);
+  }
+
+  // ===== タスク完了 =====
+  function completeTask(card, event) {
+    const wasCompleted = card.classList.contains('done');
+    const b = parseInt(card.dataset.bells) || 100;
+    const step = parseInt(card.dataset.step);
+    card.classList.toggle('done');
+    const section = document.getElementById(currentOS + '-section');
+    const total = section.querySelectorAll('.task-card').length;
+
+    if (!wasCompleted) {
+      bells += b;
+      spawnLeaves(event.clientX, event.clientY);
+      playChime();
+      showPraise(step, total);
+      unlockNext(currentOS, step);
+      updateDialogue(step + 1);
+    } else {
+      bells = Math.max(0, bells - b);
+      updateDialogue(step);
+    }
+    updateHUD();
+    checkClear();
+  }
+
+  // ===== HUD =====
+  function updateHUD() {
+    const section = document.getElementById(currentOS + '-section');
+    const cards = section.querySelectorAll('.task-card');
+    let done = 0;
+    cards.forEach(c => { if (c.classList.contains('done')) done++; });
+    const pct = Math.round((done / cards.length) * 100);
+    document.getElementById('milesBar').style.width = pct + '%';
+    document.getElementById('milesPct').textContent = pct + '%';
+    document.getElementById('bellCount').textContent = bells;
+  }
+
+  // ===== クリア =====
+  function checkClear() {
+    const section = document.getElementById(currentOS + '-section');
+    const cards = section.querySelectorAll('.task-card');
+    const allDone = [...cards].every(c => c.classList.contains('done'));
+    const banner = document.getElementById(currentOS + '-clear');
+    if (allDone) {
+      banner.classList.add('show');
+      document.getElementById(currentOS + '-bells').textContent = bells;
+      playFanfare();
+      setDialogue('clear', '全部おわったよ！<span class="hl">本当にありがとう！</span>　これで claudeコマンドが使えるようになったね。お疲れさまでした🎉');
+    } else {
+      banner.classList.remove('show');
+    }
+  }
+
+  // ===== 葉っぱ =====
+  const leafEmojis = ['🍃','🌿','🍀','🌸','⭐','🔔'];
+  function spawnLeaves(x, y) {
+    for (let i = 0; i < 7; i++) {
+      const el = document.createElement('div');
+      el.style.cssText = 'position:fixed;z-index:998;pointer-events:none;font-size:20px;animation:leafFly 1s ease-out forwards;';
+      el.style.left = (x + (Math.random()-0.5)*80) + 'px';
+      el.style.top = y + 'px';
+      el.textContent = leafEmojis[Math.floor(Math.random() * leafEmojis.length)];
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 1100);
+    }
+  }
+  const s = document.createElement('style');
+  s.textContent = '@keyframes leafFly{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-90px) rotate(30deg) scale(0.4)}}';
+  document.head.appendChild(s);
+
+  // ===== サウンド =====
+  function playChime() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [523,659,784].forEach((f,i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        g.gain.setValueAtTime(0.12, ctx.currentTime+i*0.1);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+i*0.1+0.35);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(ctx.currentTime+i*0.1); o.stop(ctx.currentTime+i*0.1+0.35);
+      });
+    } catch(e){}
+  }
+  function playFanfare() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      [523,659,784,1047,1319].forEach((f,i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type='sine'; o.frequency.value=f;
+        g.gain.setValueAtTime(0.12, ctx.currentTime+i*0.13);
+        g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+i*0.13+0.4);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(ctx.currentTime+i*0.13); o.stop(ctx.currentTime+i*0.13+0.4);
+      });
+    } catch(e){}
+  }
+
+  // ===== コピー =====
+  function copyCode(btn, text) {
+    navigator.clipboard.writeText(text).then(() => {
+      btn.textContent = '✓ コピーしたよ！';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'コピー'; btn.classList.remove('copied'); }, 2000);
+    });
+  }
+</script>
+</body>
+</html>
